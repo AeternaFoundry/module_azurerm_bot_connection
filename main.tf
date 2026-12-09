@@ -15,5 +15,15 @@ resource "azurerm_bot_connection" "bot_connections" {
   service_provider_name = each.value.service_provider_name
   parameters            = each.value.parameters
   scopes                = each.value.scopes
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
+      delete = timeouts.value.delete
+      read   = timeouts.value.read
+      update = timeouts.value.update
+    }
+  }
 }
 

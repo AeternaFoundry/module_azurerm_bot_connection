@@ -4,9 +4,9 @@ Map of bot_connections, attributes below
 Required:
     - bot_name
     - client_id
-    - client_secret
-    - client_secret_key_vault_id (optional, alternative to client_secret)
-    - client_secret_key_vault_secret_name (optional, alternative to client_secret)
+    - client_secret (or both of the two fields below)
+    - client_secret_key_vault_id (with client_secret_key_vault_secret_name, reads client_secret from Key Vault instead)
+    - client_secret_key_vault_secret_name (with client_secret_key_vault_id, reads client_secret from Key Vault instead)
     - location
     - name
     - resource_group_name
@@ -14,12 +14,17 @@ Required:
 Optional:
     - parameters
     - scopes
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
     bot_name                            = string
     client_id                           = string
-    client_secret                       = string
+    client_secret                       = optional(string)
     client_secret_key_vault_id          = optional(string)
     client_secret_key_vault_secret_name = optional(string)
     location                            = string
@@ -28,7 +33,21 @@ EOT
     service_provider_name               = string
     parameters                          = optional(map(string))
     scopes                              = optional(string)
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
+  validation {
+    condition = alltrue([
+      for k, v in var.bot_connections : (
+        v.client_secret != null || (v.client_secret_key_vault_id != null && v.client_secret_key_vault_secret_name != null)
+      )
+    ])
+    error_message = "must set client_secret, or both client_secret_key_vault_id and client_secret_key_vault_secret_name"
+  }
   validation {
     condition = alltrue([
       for k, v in var.bot_connections : (
@@ -96,7 +115,7 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.bot_connections : (
-        length(v.client_secret) > 0
+        v.client_secret == null || (length(v.client_secret) > 0)
       )
     ])
     error_message = "must not be empty"
